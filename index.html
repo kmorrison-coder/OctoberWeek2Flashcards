@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fontastic Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 90%;
+            margin: 20px;
+            padding: 24px;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .flashcard {
+            width: 100%;
+            height: 220px; /* Slightly taller */
+            background-color: #d1e5f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem; /* Bigger font */
+            font-weight: 600;
+            color: #334155;
+            border-radius: 10px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            padding: 10px;
+        }
+        .message-box {
+            transition: opacity 0.3s ease-in-out;
+            opacity: 0;
+            display: block;
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+        /* Custom button styling adjusted for large text */
+        .option-button {
+            padding: 1rem;
+            min-height: 120px; /* Ensure buttons are large enough for touch/visibility */
+            background-color: #e2e8f0;
+            color: #334155;
+            font-size: 1.25rem; /* Larger text for options */
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            text-align: center;
+            display: flex; /* Make sure text is centered vertically */
+            justify-content: center;
+            align-items: center;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+        }
+        .option-button.correct {
+            background-color: #4CAF50; /* Green */
+            color: white;
+        }
+        .option-button.incorrect {
+            background-color: #F44336; /* Red */
+            color: white;
+        }
+        .results-container {
+            display: none;
+        }
+        .results-list {
+            text-align: left;
+            margin-top: 1rem;
+            font-size: 0.95rem;
+        }
+        .results-list li {
+            padding: 0.25rem 0;
+        }
+        .name-input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .stats-table th, .stats-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 1rem;
+        }
+        .stats-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+        }
+        .stats-table tr:hover {
+            background-color: #f3f4f6;
+        }
+        .instruction-box {
+            padding: 1rem;
+            margin-top: 1.5rem;
+            background-color: #ffeccf;
+            border: 1px solid #ffc107;
+            color: #856404;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="name-input-container">
+        <!-- New row to align Welcome and Input -->
+        <div class="flex items-center justify-between w-full mb-8">
+            <h1 class="text-3xl font-bold mr-4 whitespace-nowrap">Welcome</h1>
+            <input type="text" id="student-name" class="p-3 border-2 border-gray-300 rounded-md flex-1 text-lg" placeholder="Enter your name">
+        </div>
+        
+        <button id="start-button" class="px-6 py-3 bg-blue-500 text-white rounded-md font-semibold hover:bg-blue-600 transition-colors text-lg w-full">
+            Start Flashcard Quiz
+        </button>
+    </div>
+
+    <div id="quiz-container" style="display: none;">
+        <div id="flashcard" class="flashcard">
+            <span id="card-text">Click to start</span>
+        </div>
+        <div id="options-container" class="grid grid-cols-2 gap-4 mt-6">
+            <!-- Multiple choice buttons will be generated here -->
+        </div>
+        <div id="message-box" class="message-box p-3 rounded-lg text-sm mt-4"></div>
+        <div id="counter" class="text-base text-gray-500 mt-2"></div>
+    </div>
+
+    <div id="results-container" class="results-container">
+        <h2 id="results-title" class="text-2xl font-bold mb-4">Quiz Results</h2>
+        <p id="final-score" class="text-xl mb-4"></p>
+        <div class="grid grid-cols-2 gap-8">
+            <div>
+                <h3 class="font-semibold text-green-700 mb-2 text-lg">Correct Answers</h3>
+                <ul id="correct-list" class="results-list"></ul>
+            </div>
+            <div>
+                <h3 class="font-semibold text-red-700 mb-2 text-lg">Incorrect Answers</h3>
+                <ul id="incorrect-list" class="results-list"></ul>
+            </div>
+        </div>
+        <!-- New Instruction Box -->
+        <div id="note-instruction" class="instruction-box">
+            Now write down the words that you missed and show your notes to your teacher before playing the next round.
+        </div>
+        <!-- Button now has mx-auto block to ensure centering -->
+        <button id="restart-button" class="mt-4 px-6 py-3 bg-blue-500 text-white rounded-md font-semibold hover:bg-blue-600 transition-colors text-lg mx-auto block">
+            Start Review Round
+        </button>
+    </div>
+
+    <div id="final-stats-container" class="results-container">
+        <!-- New Instruction Message -->
+        <p class="text-lg text-gray-700 mb-4 font-medium">
+            Thank you for playing. Please show your teacher your score. You can also take a screenshot of these results.
+        </p>
+
+        <h2 class="text-4xl font-extrabold text-blue-600 mb-2">
+            Congratulations, <span id="student-name-display"></span>!
+        </h2>
+        <p class="text-xl text-gray-700 mb-2">You've mastered all the words.</p>
+        
+        <!-- TOTAL GUESSES SUMMARY LINE -->
+        <h2 id="total-guesses-summary" class="text-4xl font-extrabold text-blue-600 mb-8"></h2>
+
+        <h3 class="2xl font-bold mb-4">Your Performance Summary</h3>
+        
+        <div class="overflow-x-auto">
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Word (English - Korean, Chinese)</th>
+                        <th class="text-green-700">Correct</th>
+                        <th class="text-red-700">Incorrect</th>
+                    </tr>
+                </thead>
+                <tbody id="stats-table-body">
+                    <!-- Stats will be populated here, sorted by Incorrect count -->
+                </tbody>
+            </table>
+        </div>
+        <!-- Button now has mx-auto block to ensure centering -->
+        <button id="start-new-quiz-button" class="px-6 py-3 bg-blue-500 text-white rounded-md font-semibold hover:bg-blue-600 transition-colors mt-8 text-lg mx-auto block">
+            Start a New Quiz
+        </button>
+    </div>
+</div>
+
+<script>
+    const flashcards = [
+        ["decade", "10년", "十年"],
+        ["delete", "지우다/삭제하다", "删除"],
+        ["excuse", "변명/실례", "借口"],
+        ["exhale", "숨을 내쉬다", "呼气"],
+        ["explode", "폭발하다", "爆炸"],
+        ["include", "포함하다", "包括/包含"],
+        ["invite", "초대하다", "邀请"],
+        ["mistake", "실수", "错误"],
+        ["paste", "붙이다", "粘贴"],
+        ["promote", "촉진하다/홍보하다", "推广"],
+        ["propose", "제안하다", "提议"],
+        ["provide", "제공하다", "提供"],
+        ["refuse", "거절하다", "拒绝"],
+        ["taste", "맛, 맛보다", "品尝"],
+        ["waste", "낭비하다", "浪费"]
+    ];
+
+    let studentName = '';
+    let currentDeck = [];
+    let currentCardIndex = 0;
+    let correctCount = 0;
+    let totalAttempts = 0;
+    let maxAttempts = flashcards.length; // Initial round length (matches number of words in the deck)
+    let correctWords = [];
+    let incorrectWords = [];
+    let round = 1;
+    let wordStats = {};
+
+    const nameInputContainer = document.getElementById('name-input-container');
+    const studentNameInput = document.getElementById('student-name');
+    const startButton = document.getElementById('start-button');
+    const quizContainer = document.getElementById('quiz-container');
+    const resultsContainer = document.getElementById('results-container');
+    const resultsTitle = document.getElementById('results-title');
+    const flashcardElement = document.getElementById('flashcard');
+    const cardText = document.getElementById('card-text');
+    const optionsContainer = document.getElementById('options-container');
+    const messageBox = document.getElementById('message-box');
+    const counterElement = document.getElementById('counter');
+    const finalScore = document.getElementById('final-score');
+    const correctList = document.getElementById('correct-list');
+    const incorrectList = document.getElementById('incorrect-list');
+    const restartButton = document.getElementById('restart-button');
+    const finalStatsContainer = document.getElementById('final-stats-container');
+    const studentNameDisplay = document.getElementById('student-name-display');
+    const statsTableBody = document.getElementById('stats-table-body');
+    const startNewQuizButton = document.getElementById('start-new-quiz-button');
+    const noteInstruction = document.getElementById('note-instruction');
+    const totalGuessesSummary = document.getElementById('total-guesses-summary');
+
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function showMessage(message, type = 'info') {
+        messageBox.textContent = message;
+        messageBox.className = `message-box p-3 rounded-lg text-sm mt-4 show`;
+        if (type === 'correct') {
+            messageBox.style.backgroundColor = '#d4edda';
+            messageBox.style.color = '#155724';
+        } else if (type === 'incorrect') {
+            messageBox.style.backgroundColor = '#f8d7da';
+            messageBox.style.color = '#721c24';
+        } else {
+            messageBox.style.backgroundColor = '#e0f2fe';
+            messageBox.style.color = '#0c4a6e';
+        }
+
+        setTimeout(() => {
+            messageBox.classList.remove('show');
+        }, 1500);
+    }
+
+    function updateCard() {
+        if (currentDeck.length === 0) {
+            showFinalStatsScreen();
+            return;
+        }
+
+        const [english, korean, chinese] = currentDeck[currentCardIndex];
+        const translation = `${korean}, ${chinese}`;
+        
+        // Randomly decide direction (15% chance of being reversed)
+        const isReversed = Math.random() < 0.15; 
+
+        // Determine what goes on the card and what is the correct answer option
+        let questionText = isReversed ? translation : english;
+        let correctAnswer = isReversed ? english : translation; // The expected option text
+
+        cardText.textContent = questionText;
+        
+        // 1. Prepare all options (which are the target language texts)
+        let allOptions = [correctAnswer];
+        
+        // 2. Determine the pool of incorrect answers based on the required type (English or Translation)
+        let incorrectPool = flashcards
+            .filter((card) => card[0] !== english) // Exclude the current correct card
+            .map(card => isReversed ? card[0] : `${card[1]}, ${card[2]}`); // Map to English or Translation
+        
+        shuffleArray(incorrectPool);
+
+        // 3. Populate options with incorrect answers
+        for (let i = 0; allOptions.length < 4 && i < incorrectPool.length; i++) {
+            const option = incorrectPool[i];
+            if (!allOptions.includes(option)) { 
+                allOptions.push(option);
+            }
+        }
+
+        shuffleArray(allOptions);
+        
+        optionsContainer.innerHTML = '';
+        allOptions.forEach((option) => {
+            const button = document.createElement('button');
+            button.className = 'option-button'; 
+            button.textContent = option; 
+            
+            // Pass the selected option, the correct answer, and the direction state
+            button.onclick = () => handleAnswer(option, correctAnswer, isReversed);
+            optionsContainer.appendChild(button);
+        });
+
+        updateCounter();
+    }
+
+    function handleAnswer(selectedOption, correctAnswer, isReversed) {
+        const currentCard = currentDeck[currentCardIndex];
+        const englishWord = currentCard[0]; // Always use English word for stats/list tracking
+
+        totalAttempts++;
+        
+        let isCorrect = selectedOption === correctAnswer;
+
+        if (isCorrect) {
+            correctCount++;
+            showMessage("Correct!", "correct");
+            // Only add to correctWords if it wasn't already marked correct this round
+            if (!correctWords.some(card => card[0] === englishWord)) {
+                correctWords.push(currentCard);
+            }
+            // If the word was previously in incorrectWords, remove it as they now got it right
+            incorrectWords = incorrectWords.filter(card => card[0] !== englishWord);
+            wordStats[englishWord].correct++;
+        } else {
+            // Updated message based on question direction
+            let correctType = isReversed ? "English word" : "translation";
+            let message = `Incorrect. The correct ${correctType} is: ${correctAnswer}`;
+                
+            showMessage(message, "incorrect");
+
+            // Only add to incorrectWords if it isn't already there
+            if (!incorrectWords.some(card => card[0] === englishWord)) {
+                incorrectWords.push(currentCard);
+            }
+            wordStats[englishWord].incorrect++;
+        }
+
+        Array.from(optionsContainer.children).forEach(btn => {
+            btn.disabled = true;
+            // Now checking the button's textContent directly 
+            if (btn.textContent === correctAnswer) { 
+                btn.classList.add('correct');
+            } else if (btn.textContent === selectedOption) { 
+                btn.classList.add('incorrect');
+            }
+        });
+
+        if (totalAttempts === maxAttempts) {
+            setTimeout(showResults, 2000);
+        } else {
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex + 1) % currentDeck.length;
+                updateCard();
+            }, 2000);
+        }
+    }
+
+
+    function updateCounter() {
+        counterElement.textContent = `Correct: ${correctCount} / Total: ${totalAttempts} (Round ${round})`;
+    }
+
+    function showResults() {
+        quizContainer.style.display = 'none';
+        resultsContainer.style.display = 'block';
+        noteInstruction.style.display = 'block'; // Show the instruction box
+
+        resultsTitle.textContent = `Round ${round} Results`;
+        const nameDisplay = studentName ? `${studentName}'s Score: ` : 'Your Score: ';
+        finalScore.textContent = `${nameDisplay} ${correctCount} out of ${totalAttempts} correct!`;
+
+        // Filter and display unique words for clarity
+        const uniqueCorrect = correctWords.filter((card, index, self) => 
+            index === self.findIndex((t) => (t[0] === card[0]))
+        );
+        const uniqueIncorrect = incorrectWords.filter((card, index, self) => 
+            index === self.findIndex((t) => (t[0] === card[0]))
+        );
+
+        correctList.innerHTML = '';
+        uniqueCorrect.forEach(([english, korean, chinese]) => {
+            const li = document.createElement('li');
+            li.textContent = `${english} - ${korean}, ${chinese}`;
+            correctList.appendChild(li);
+        });
+
+        incorrectList.innerHTML = '';
+        uniqueIncorrect.forEach(([english, korean, chinese]) => {
+            const li = document.createElement('li');
+            li.textContent = `${english} - ${korean}, ${chinese}`;
+            incorrectList.appendChild(li);
+        });
+
+        if (incorrectWords.length > 0) {
+            restartButton.textContent = `Start Round ${round + 1} Review (${incorrectWords.length} words)`;
+            restartButton.onclick = startReviewRound;
+            restartButton.style.display = 'block';
+        } else {
+            noteInstruction.style.display = 'none'; // Hide instructions if game is finished
+            setTimeout(showFinalStatsScreen, 1000);
+        }
+    }
+
+    function resetCounters() {
+        correctCount = 0;
+        totalAttempts = 0;
+        currentCardIndex = 0;
+        correctWords = []; // Reset words marked correct in this round
+        // IMPORTANT: We do NOT reset incorrectWords here, as that list forms the next deck.
+    }
+
+    function startReviewRound() {
+        round++;
+        const wordsToReview = [...incorrectWords];
+        resetCounters();
+        currentDeck = shuffleArray(wordsToReview); // Shuffle the missed words
+        maxAttempts = currentDeck.length;
+        
+        resultsContainer.style.display = 'none';
+        quizContainer.style.display = 'block';
+        
+        updateCard();
+    }
+
+    function showFinalStatsScreen() {
+        resultsContainer.style.display = 'none';
+        finalStatsContainer.style.display = 'block';
+        studentNameDisplay.textContent = studentName || "Student";
+        
+        let totalCorrectGuesses = 0;
+        let totalIncorrectGuesses = 0;
+
+        // 1. Prepare data for sorting AND calculate totals
+        const sortedStats = flashcards
+            .map(([english, korean, chinese]) => {
+                const stats = wordStats[english] || { correct: 0, incorrect: 0 };
+                
+                // Calculate totals
+                totalCorrectGuesses += stats.correct;
+                totalIncorrectGuesses += stats.incorrect;
+                
+                return { english, korean, chinese, stats };
+            })
+            // 2. Filter to only show words that were actually attempted
+            .filter(item => item.stats.correct + item.stats.incorrect > 0) 
+            // 3. SORTING: Sort by incorrect count (descending)
+            .sort((a, b) => b.stats.incorrect - a.stats.incorrect); 
+
+        // Update the new summary line
+        totalGuessesSummary.textContent = 
+            `Total Guesses: ${totalCorrectGuesses} Correct, ${totalIncorrectGuesses} Incorrect.`;
+        
+        // 4. Populate the table
+        statsTableBody.innerHTML = '';
+        sortedStats.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.english} - ${item.korean}, ${item.chinese}</td>
+                <td class="text-green-700">${item.stats.correct}</td>
+                <td class="text-red-700">${item.stats.incorrect}</td>
+            `;
+            statsTableBody.appendChild(row);
+        });
+    }
+    
+    function resetQuiz() {
+        round = 1;
+        // The overall incorrectWords list must be reset for a fresh start
+        incorrectWords = []; 
+        resetCounters();
+        currentDeck = shuffleArray([...flashcards]);
+        maxAttempts = flashcards.length;
+        
+        finalStatsContainer.style.display = 'none';
+        nameInputContainer.style.display = 'flex';
+        studentNameInput.value = '';
+    }
+
+    function startQuiz() {
+        studentName = studentNameInput.value.trim() || "Student";
+        nameInputContainer.style.display = 'none';
+        quizContainer.style.display = 'block';
+        
+        // Full reset for a new game
+        incorrectWords = [];
+        resetCounters();
+        round = 1;
+        currentDeck = shuffleArray([...flashcards]);
+        maxAttempts = flashcards.length;
+
+        // Initialize word stats
+        wordStats = {};
+        flashcards.forEach(([english]) => {
+            wordStats[english] = { correct: 0, incorrect: 0 };
+        });
+
+        updateCard();
+    }
+
+    startButton.addEventListener('click', startQuiz);
+    startNewQuizButton.addEventListener('click', resetQuiz);
+
+    window.onload = function() {
+        nameInputContainer.style.display = 'flex';
+        quizContainer.style.display = 'none';
+        resultsContainer.style.display = 'none';
+        finalStatsContainer.style.display = 'none';
+    };
+</script>
